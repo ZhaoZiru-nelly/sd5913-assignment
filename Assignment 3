@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bedtime · An Exercise in Feelings</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>Bedtime</h1>
+      <p class="subtitle">You have a presentation tomorrow. It's 11:47 PM.</p >
+    </header>
+
+    <section class="scene" id="scene" aria-hidden="true">
+      <div class="orb" id="orb"></div>
+    </section>
+
+    <section class="status" id="status">
+      <div class="meter-label">
+        <span>Anxiety</span>
+        <span id="anxietyValue">80</span>
+      </div>
+      <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" aria-label="Anxiety level">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+      <p class="feedback" id="feedback" aria-live="polite">Your heart is racing a little. You turn over.</p >
+    </section>
+
+    <section class="actions" id="actions" aria-label="Coping actions"></section>
+
+    <section class="end" id="end" hidden>
+      <h2 id="endTitle"></h2>
+      <p class="end-text" id="endText"></p >
+      <button class="restart" id="restartBtn">Try again</button>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
+* { box-sizing: border-box; }
+
+:root {
+  --bg: hsl(10, 35%, 12%);
+  --orb: hsl(25, 40%, 65%);
+  --orb-glow: hsla(25, 40%, 65%, 0.35);
+  --text: #f5ede6;
+  --muted: #b8a89c;
+  --panel: rgba(255, 255, 255, 0.04);
+}
+
+[hidden] { display: none !important; }
+
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.9s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  min-height: 100vh;
+}
+
+.app {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+.scene {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 180px;
+}
+
+.orb {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--orb), transparent 70%);
+  box-shadow: 0 0 80px 20px var(--orb-glow);
+  animation: breathe 6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(0.92); opacity: 0.8; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+.status {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+#anxietyValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 80%;
+  border-radius: 3px;
+  transition: width 0.6s ease, background 0.6s ease;
+}
+
+.feedback {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text);
+  min-height: 44px;
+}
+
+.feedback.pulse { animation: fadeIn 0.5s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0.2; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.action-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+}
+
+.action-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.action-btn:active:not(:disabled) { transform: scale(0.98); }
+
+.action-btn:focus-visible {
+  outline: 2px solid var(--orb);
+  outline-offset: 2px;
+}
+
+.action-btn.is-disabled { opacity: 0.35; cursor: not-allowed; }
+
+.action-label { font-weight: 500; }
+
+.action-hint { font-size: 12px; color: var(--muted); }
+
+.action-count {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-btn {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #d9a87a, #b8734a);
+  color: #1a1216;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: filter 0.2s ease, transform 0.1s ease;
+}
+
+.sleep-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.sleep-btn:active:not(:disabled) { transform: scale(0.98); }
+.sleep-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.end {
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 28px 22px;
+  text-align: center;
+}
+
+.end h2 {
+  margin: 0 0 10px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.end-text {
+  margin: 0 0 20px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.restart {
+  padding: 10px 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.restart:hover { background: rgba(255, 255, 255, 0.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb { animation: none; }
+  .feedback.pulse { animation: none; }
+}
+const MIN_ANXIETY = 0;
+const MAX_ANXIETY = 100;
+const START_ANXIETY = 80;
+const BREAKDOWN_THRESHOLD = 95;
+const GOOD_THRESHOLD = 30;
+const OK_THRESHOLD = 60;
+
+const ACTIONS = [
+  {
+    id: 'breathe',
+    label: 'Breathe deeply',
+    hint: 'In for 4s, out for 4s',
+    delta: -9,
+    max: 3,
+    feedback: [
+      'You focus on your breath. Your shoulders drop a little.',
+      'Inhale... exhale... your heart slows down.',
+      'Your body still remembers how to relax.',
+    ],
+  },
+  {
+    id: 'write',
+    label: 'Write down your worries',
+    hint: 'Pour what’s spinning in your head onto paper',
+    delta: -13,
+    max: 1,
+    feedback: ['Once it’s on paper, it doesn’t feel as big.'],
+  },
+  {
+    id: 'water',
+    label: 'Drink warm water',
+    hint: '',
+    delta: -7,
+    max: 1,
+    feedback: ['The warm water slides down your throat. You feel a little warmer.'],
+  },
+  {
+    id: 'friend',
+    label: 'Text a friend',
+    hint: '',
+    delta: -16,
+    max: 1,
+    feedback: ['They reply: "You’ve got this tomorrow." You smile a little.'],
+  },
+  {
+    id: 'phone',
+    label: 'Scroll on your phone',
+    hint: 'Escape for a bit',
+    delta: 9,
+    max: Infinity,
+    feedback: [
+      'One short video after another. When you snap out of it, the worry is back.',
+      'You drift in the glow of the screen, but the thing in your chest is still there.',
+      'Time passes. The worry stays right where it was.',
+    ],
+  },
+];
+
+const state = {
+  anxiety: START_ANXIETY,
+  used: {},
+  ended: false,
+};
+
+const els = {
+  anxietyValue: document.getElementById('anxietyValue'),
+  meterFill: document.getElementById('meterFill'),
+  feedback: document.getElementById('feedback'),
+  actions: document.getElementById('actions'),
+  orb: document.getElementById('orb'),
+  scene: document.getElementById('scene'),
+  status: document.getElementById('status'),
+  end: document.getElementById('end'),
+  endTitle: document.getElementById('endTitle'),
+  endText: document.getElementById('endText'),
+  restartBtn: document.getElementById('restartBtn'),
+  meter: document.querySelector('.meter'),
+};
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function showFeedback(text) {
+  els.feedback.textContent = text;
+  els.feedback.classList.remove('pulse');
+  void els.feedback.offsetWidth;
+  els.feedback.classList.add('pulse');
+}
+
+function updateVisuals() {
+  const t = state.anxiety / 100;
+
+  const bgHue = 20 - 30 * t;
+  const bgSat = 22 + 28 * t;
+  const bgLight = 13 - 3 * t;
+  document.documentElement.style.setProperty(
+    '--bg', `hsl(${bgHue}, ${bgSat}%, ${bgLight}%)`
+  );
+
+  const orbHue = 30 - 25 * t;
+  const orbSat = 30 + 20 * t;
+  const orbLight = 70 - 25 * t;
+  document.documentElement.style.setProperty(
+    '--orb', `hsl(${orbHue}, ${orbSat}%, ${orbLight}%)`
+  );
+  document.documentElement.style.setProperty(
+    '--orb-glow', `hsla(${orbHue}, ${orbSat}%, ${orbLight}%, 0.35)`
+  );
+
+  els.orb.style.animationDuration = (6 - 3 * t).toFixed(2) + 's';
+
+  els.anxietyValue.textContent = Math.round(state.anxiety);
+  els.meterFill.style.width = state.anxiety + '%';
+  els.meter.setAttribute('aria-valuenow', Math.round(state.anxiety));
+
+  const meterHue = 130 - 130 * t;
+  els.meterFill.style.background = `hsl(${meterHue}, 70%, 55%)`;
+}
+
+function renderActions() {
+  els.actions.innerHTML = '';
+
+  for (const action of ACTIONS) {
+    const used = state.used[action.id] || 0;
+    const disabled = used >= action.max || state.ended;
+    const btn = document.createElement('button');
+    btn.className = 'action-btn' + (disabled ? ' is-disabled' : '');
+    btn.disabled = disabled;
+
+    const label = document.createElement('span');
+    label.className = 'action-label';
+    label.textContent = action.label;
+    btn.appendChild(label);
+
+    if (action.hint) {
+      const hint = document.createElement('span');
+      hint.className = 'action-hint';
+      hint.textContent = action.hint;
+      btn.appendChild(hint);
+    }
+
+    if (action.max !== Infinity) {
+      const count = document.createElement('span');
+      count.className = 'action-count';
+      count.textContent = `${used}/${action.max}`;
+      btn.appendChild(count);
+    }
+
+    btn.addEventListener('click', () => performAction(action));
+    els.actions.appendChild(btn);
+  }
+
+  const sleepBtn = document.createElement('button');
+  sleepBtn.className = 'sleep-btn';
+  sleepBtn.textContent = 'Try to sleep';
+  sleepBtn.disabled = state.ended;
+  sleepBtn.addEventListener('click', trySleep);
+  els.actions.appendChild(sleepBtn);
+}
+
+function performAction(action) {
+  if (state.ended) return;
+
+  const used = state.used[action.id] || 0;
+  if (used >= action.max) {
+    showFeedback('You already used this one tonight. Try something else.');
+    return;
+  }
+
+  state.used[action.id] = used + 1;
+  state.anxiety = clamp(state.anxiety + action.delta, MIN_ANXIETY, MAX_ANXIETY);
+
+  const fb = action.feedback[Math.min(used, action.feedback.length - 1)];
+  showFeedback(fb);
+  updateVisuals();
+  renderActions();
+
+  if (state.anxiety >= BREAKDOWN_THRESHOLD) {
+    endGame('breakdown');
+  }
+}
+
+function trySleep() {
+  if (state.ended) return;
+  let ending;
+  if (state.anxiety <= GOOD_THRESHOLD) ending = 'good';
+  else if (state.anxiety <= OK_THRESHOLD) ending = 'ok';
+  else ending = 'bad';
+  endGame(ending);
+}
+
+const ENDINGS = {
+  good: {
+    title: 'You fall asleep peacefully',
+    text: 'You close your eyes. Tomorrow’s presentation still exists, but you’re no longer fighting it. Sleep settles over you.',
+  },
+  ok: {
+    title: 'You fall asleep with a lot on your mind',
+    text: 'There’s still some unease, but you decide to rest anyway. That’s enough for now.',
+  },
+  bad: {
+    title: 'A restless night',
+    text: 'You toss and turn. By the time the alarm goes off, the sky is already light.',
+  },
+  breakdown: {
+    title: 'Overwhelmed',
+    text: 'The anxiety swallows you. Tonight, you don’t sleep at all.',
+  },
+};
+
+function endGame(type) {
+  state.ended = true;
+  const ending = ENDINGS[type];
+  els.scene.hidden = true;
+  els.status.hidden = true;
+  els.actions.hidden = true;
+  els.end.hidden = false;
+  els.endTitle.textContent = ending.title;
+  els.endText.textContent = ending.text;
+}
+
+function restart() {
+  state.anxiety = START_ANXIETY;
+  state.used = {};
+  state.ended = false;
+  els.scene.hidden = false;
+  els.status.hidden = false;
+  els.actions.hidden = false;
+  els.end.hidden = true;
+  showFeedback('Your heart is racing a little. You turn over.');
+  updateVisuals();
+  renderActions();
+}
+
+els.restartBtn.addEventListener('click', restart);
+
+updateVisuals();
+renderActions();
+
+
+# Bedtime · An Exercise in Feelings
+
+A small interactive web experience about the night before a presentation.
+
+## Idea
+
+The intended user is anyone who has felt anxious before sleep — especially
+students. The goal is not to "cure" anxiety, but to let the user see how
+their own choices affect their state.
+
+## Main Interaction
+
+1. The experience starts with an anxiety level of 80 (scale 0–100).
+2. The user chooses coping actions: breathe deeply, write down worries,
+   drink warm water, text a friend, or scroll on the phone.
+3. Each action changes the anxiety value and shows a specific text response.
+4. Actions have usage limits; used-up actions become disabled and show a count
+   (e.g. 3/3).
+5. If anxiety reaches 95, the game ends automatically with a "breakdown" ending.
+6. The user can click "Try to sleep" at any time. The ending depends on the
+   current anxiety level:
+   - ≤ 30: peaceful sleep
+   - 31–60: restless sleep
+   - 61–94: insomnia
+7. A "Try again" button on the ending screen resets everything.
+
+## Feedback Design
+
+- Anxiety meter updates live, shifting color from green to red.
+- Background and the central orb shift color and breathing speed with anxiety.
+- Every action produces its own text response (announced via aria-live).
+- Disabled buttons clearly show "used up" state and handle repeated clicks.
+
+## Error / Interruption Handling
+
+- Exhausted action buttons are disabled and explain why on click.
+- Anxiety reaching 95 ends the session gracefully instead of allowing endless
+  pointless clicking.
+- Restart is always available from the ending screen.
+
+## How to Run
+
+Option 1: double-click `index.html`.
+
+Option 2 (recommended):
+
+```bash
+cd bedtime
+python3 -m http.server 8000
